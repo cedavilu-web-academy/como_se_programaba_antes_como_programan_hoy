@@ -1,0 +1,136 @@
+/*profe la verdad esque nose mucho de aplicarle estilos pero intente ver videos y ayudarme con la IA para poder guiarme y darle el diseño que queria a cada parte */
+h2{
+text-align:center
+
+}
+
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #f2f4f7;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 15px;
+  background: #0f172a;
+  color: white;
+  padding: 15px;
+}
+
+/*la seccion de cursos calificacion y reporte*/
+.menu {
+  background: #1e293b;
+  padding: 10px;
+  text-align: center;
+}
+
+.menu a {
+  color: white;
+  margin: 0 15px;
+  text-decoration: none;
+}
+/*usamos hover para que cuando el cursor pase por encima se vuelva celeste  */
+/*tambien se utiliza hover para que cuando pasa el cursor por encima de un elemento ese mismo cambie de estilo */
+.menu a:hover {
+  color: #38bdf8;
+}
+
+/*contenido donde esta la informacion */
+.contenido {
+  max-width: 420px;
+  margin: 60px auto;
+  background: #ffffff;
+  color: #111;
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  text-align: center;
+  transition: transform 0.3s;
+}
+/*aqui por ejemplo cuando pase el cursor el elemento se va a agrandar un poquito */
+.contenido:hover {
+  transform: scale(1.03);
+}
+
+.logo {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid white;
+  margin: 0;
+}
+
+h2 {
+  margin: 10px 0 20px 0;
+  font-size: 20px;
+}
+
+p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+b {
+  color: #0f172a;
+}
+
+/*agregandole estilo a todos los h1 */
+h1 {
+font-size: 32px;
+text-align: center;
+margin: 20px 0;
+font-weight: bold;
+
+background: linear-gradient(90deg, #00c6ff, #0072ff);
+
+background-clip: text;
+-webkit-background-clip: text;
+
+-webkit-text-fill-color: transparent;
+}
+
+/*pie de pagina */
+footer {
+  text-align: center;
+  padding: 15px;
+  background: #111;
+  color: white;
+  margin-top: 30px;
+}
+
+
+.logo2 {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto 10px auto;
+}
+
+.musiquita{
+text-align: center;
+
+}
+.promedio{
+
+  font-size: 32px;
+  text-align: center;
+  margin: 20px 0;
+  font-weight: bold;
+  border-bottom: 4px solid #3b82f6;
+
+  text-shadow: 0 0 5px #00ffff;
+
+  background: linear-gradient(90deg, #00c6ff, #0072ff);
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+
+}

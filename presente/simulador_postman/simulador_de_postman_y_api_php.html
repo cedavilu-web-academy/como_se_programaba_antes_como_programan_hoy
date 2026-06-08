@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Pruebas de API con Postman y PHP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para una interfaz moderna -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header Principal -->
+    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-orange-500 p-2 rounded-lg text-white">
+                    <i data-lucide="terminal" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Postman & PHP API Simulator</h1>
+                    <p class="text-xs text-slate-400">Pruebas dinámicas de endpoints con PHP (POO, PDO) y MySQL</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-md border border-slate-700 text-xs">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-slate-300 font-semibold">Servidor PHP Local & BD Simulados</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- COLUMNA IZQUIERDA: Postman UI (Simulador) (7 columnas) -->
+        <section class="lg:col-span-7 flex flex-col bg-slate-800 rounded-xl border border-slate-700 shadow-xl overflow-hidden">
+            <!-- Pestaña superior estilo Postman -->
+            <div class="bg-slate-850 px-4 py-2 border-b border-slate-700 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="flex gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-red-500/80 block"></span>
+                        <span class="w-3 h-3 rounded-full bg-yellow-500/80 block"></span>
+                        <span class="w-3 h-3 rounded-full bg-green-500/80 block"></span>
+                    </div>
+                    <span class="text-slate-400 text-xs ml-4 border-r border-slate-700 pr-4">My Workspace</span>
+                    <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1 rounded-t-md text-xs border-t border-x border-slate-700 text-orange-400 font-medium -mb-3 relative z-10">
+                        <span class="text-[10px] px-1 bg-emerald-500/20 text-emerald-400 rounded font-bold">API</span>
+                        /api/productos
+                        <i data-lucide="x" class="w-3 h-3 cursor-pointer text-slate-400 hover:text-white"></i>
+                    </div>
+                </div>
+                <div class="text-slate-400 hover:text-white cursor-pointer">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <!-- Barra de URL del Endpoint -->
+            <div class="p-4 bg-slate-800/50 border-b border-slate-700 flex flex-col md:flex-row gap-2">
+                <div class="flex flex-1 rounded-lg overflow-hidden border border-slate-600 bg-slate-900">
+                    <!-- Selector de Método HTTP -->
+                    <select id="httpMethod" onchange="actualizarInterfazMetodo()" class="bg-slate-850 text-xs font-bold px-3 py-2 border-r border-slate-700 text-slate-200 outline-none cursor-pointer focus:bg-slate-800">
+                        <option value="GET" class="text-emerald-400">GET (Listar)</option>
+                        <option value="POST" class="text-orange-400">POST (Crear)</option>
+                        <option value="PUT" class="text-blue-400">PUT (Actualizar)</option>
+                        <option value="DELETE" class="text-red-400">DELETE (Eliminar)</option>
+                    </select>
+                    <!-- Input de URL -->
+                    <div class="flex-1 flex items-center px-3 gap-1">
+                        <span class="text-slate-500 text-xs select-none">http://localhost/api/productos.php</span>
+                        <input id="urlQuery" type="text" placeholder="" value="" class="bg-transparent text-xs text-slate-300 outline-none w-full font-mono" readonly>
+                    </div>
+                </div>
+                <!-- Botón Send (Enviar) -->
+                <button onclick="enviarSolicitudPostman()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-6 py-2 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20">
+                    <span>Send</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Cuerpo / Parámetros de Postman -->
+            <div class="p-4 flex-1 flex flex-col min-h-[250px]">
+                <div class="flex border-b border-slate-700 text-xs text-slate-400 mb-4 gap-4">
+                    <button onclick="cambiarPestañaPostman('body')" id="tab-body" class="pb-2 border-b-2 border-orange-500 text-slate-200 font-medium">Body (JSON)</button>
+                    <button onclick="cambiarPestañaPostman('headers')" id="tab-headers" class="pb-2 border-b-2 border-transparent hover:text-slate-300">Headers <span class="bg-slate-700 text-[10px] px-1.5 py-0.2 rounded-full text-slate-300 ml-1">2</span></button>
+                    <button onclick="cambiarPestañaPostman('params')" id="tab-params" class="pb-2 border-b-2 border-transparent hover:text-slate-300">Params</button>
+                </div>
+
+                <!-- Sección: Headers -->
+                <div id="postman-headers" class="hidden text-xs space-y-2">
+                    <div class="grid grid-cols-2 gap-2 text-slate-400 font-semibold border-b border-slate-700/50 pb-1 mb-2">
+                        <div>Key</div>
+                        <div>Value</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pb-2 border-b border-slate-700/30">
+                        <div class="font-mono text-slate-300">Content-Type</div>
+                        <div class="font-mono text-emerald-400">application/json</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pb-2 border-b border-slate-700/30">
+                        <div class="font-mono text-slate-300">Accept</div>
+                        <div class="font-mono text-slate-400">application/json</div>
+                    </div>
+                </div>
+
+                <!-- Sección: Params -->
+                <div id="postman-params" class="hidden text-xs text-slate-400 italic">
+                    Para peticiones PUT y DELETE, se puede especificar el ID del producto agregando un parámetro en el cuerpo o simulando la URL, por ejemplo: <code class="text-orange-300">?id=1</code>.
+                </div>
+
+                <!-- Sección: Body (JSON editable para POST y PUT) -->
+                <div id="postman-body" class="flex-1 flex flex-col">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                        <span id="body-status-info">Formato JSON (raw) para el servidor PHP:</span>
+                        <button onclick="restablecerPayloadEjemplo()" class="text-orange-400 hover:underline flex items-center gap-1">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Cargar Ejemplo
+                        </button>
+                    </div>
+                    <!-- Editor de JSON simulado -->
+                    <textarea id="jsonBody" class="flex-1 w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-emerald-400 font-mono text-sm outline-none focus:border-slate-500 resize-none min-h-[150px]" placeholder="{ }"></textarea>
+                    <p id="jsonError" class="text-red-400 text-xs mt-1 hidden"></p>
+                </div>
+            </div>
+
+            <!-- Sección de Respuesta (Response) de Postman -->
+            <div class="border-t border-slate-700 bg-slate-900/60 p-4">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
+                    <span class="font-semibold uppercase tracking-wider text-slate-300">Response</span>
+                    <div class="flex gap-4">
+                        <span id="responseStatus" class="font-bold text-slate-400">Status: <span class="bg-slate-800 px-2 py-0.5 rounded">-</span></span>
+                        <span id="responseTime" class="font-bold text-slate-400">Time: <span class="bg-slate-800 px-2 py-0.5 rounded">-</span></span>
+                    </div>
+                </div>
+                <!-- Ventana de salida JSON -->
+                <pre class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-300 font-mono text-xs overflow-x-auto max-h-[180px]"><code id="responseBody">Haga clic en "Send" para enviar una solicitud al servidor PHP.</code></pre>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: Visualización de Base de Datos y Código PHP (5 columnas) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Base de Datos MySQL Simulada en tiempo real -->
+            <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
+                        <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Base de Datos MySQL (Simulada)</h2>
+                    </div>
+                    <span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded font-mono">Tabla: productos</span>
+                </div>
+                
+                <!-- Estructura de la Tabla SQL -->
+                <div class="text-[10px] bg-slate-900 border border-slate-700 p-2 rounded mb-3 text-slate-400 font-mono">
+                    <span class="text-orange-400">CREATE TABLE</span> productos(<br>
+                    &nbsp;&nbsp;id <span class="text-blue-400">INT AUTO_INCREMENT PRIMARY KEY</span>,<br>
+                    &nbsp;&nbsp;nombre <span class="text-blue-400">VARCHAR(100) NOT NULL</span>,<br>
+                    &nbsp;&nbsp;precio <span class="text-blue-400">DECIMAL(10,2) NOT NULL</span>,<br>
+                    &nbsp;&nbsp;stock <span class="text-blue-400">INT NOT NULL</span><br>
+                    );
+                </div>
+
+                <!-- Datos actuales de la Tabla -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="bg-slate-900 text-slate-400 uppercase text-[10px] border-b border-slate-700">
+                                <th class="p-2 font-mono">id</th>
+                                <th class="p-2">nombre</th>
+                                <th class="p-2 text-right">precio</th>
+                                <th class="p-2 text-right">stock</th>
+                            </tr>
+                        </thead>
+                        <tbody id="db-rows" class="divide-y divide-slate-700/50">
+                            <!-- Filas dinámicas -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 flex justify-end">
+                    <button onclick="reiniciarBaseDatos()" class="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1 bg-slate-900 border border-slate-700 px-2 py-1 rounded transition-colors">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Reiniciar Tabla original
+                    </button>
+                </div>
+            </div>
+
+            <!-- Código PHP del Backend que se ejecuta -->
+            <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 shadow-xl flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-2 border-b border-slate-700 pb-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="code" class="w-5 h-5 text-blue-400"></i>
+                        <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Código PHP de Backend</h2>
+                    </div>
+                </div>
+
+                <!-- Pestañas para ver Modelo (POO) o Controlador (PDO) -->
+                <div class="flex text-xs border-b border-slate-700 mb-3 gap-2">
+                    <button id="php-tab-controller" onclick="cambiarCodigoPHP('controller')" class="pb-1 border-b-2 border-orange-500 text-slate-200 font-semibold">productos.php (Controlador / PDO)</button>
+                    <button id="php-tab-model" onclick="cambiarCodigoPHP('model')" class="pb-1 border-b-2 border-transparent text-slate-400 hover:text-slate-300">Producto.php (Clase POO)</button>
+                </div>
+
+                <!-- Contenedores de Código PHP con sintaxis limpia -->
+                <div class="flex-1 overflow-y-auto max-h-[350px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-300 font-mono text-xs">
+                    <!-- Código de productos.php (Controlador) -->
+                    <pre id="php-code-controller" class="whitespace-pre-wrap text-[11px] leading-relaxed"><code class="text-amber-200">&lt;?php</code>
+<span class="text-slate-500">// Controlador API REST (productos.php)</span>
+<span class="text-orange-400">header</span>(<span class="text-emerald-400">"Content-Type: application/json"</span>);
+<span class="text-orange-400">require_once</span> <span class="text-emerald-400">'Database.php'</span>;
+<span class="text-orange-400">require_once</span> <span class="text-emerald-400">'Producto.php'</span>;
+
+<span class="text-blue-300">$database</span> = <span class="text-orange-400">new</span> Database();
+<span class="text-blue-300">$db</span> = <span class="text-blue-300">$database</span>-><span class="text-yellow-300">getConnection</span>();
+<span class="text-blue-300">$producto</span> = <span class="text-orange-400">new</span> Producto(<span class="text-blue-300">$db</span>);
+
+<span class="text-blue-300">$method</span> = <span class="text-blue-300">$_SERVER</span>[<span class="text-emerald-400">'REQUEST_METHOD'</span>];
+
+<span class="text-orange-400">switch</span> (<span class="text-blue-300">$method</span>) {
+    <span class="text-orange-400">case</span> <span class="text-emerald-400">'GET'</span>:
+        <span class="text-blue-300">$stmt</span> = <span class="text-blue-300">$producto</span>-><span class="text-yellow-300">leer</span>();
+        <span class="text-blue-300">$resultado</span> = <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">fetchAll</span>(PDO::<span class="text-cyan-300">FETCH_ASSOC</span>);
+        <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>(<span class="text-blue-300">$resultado</span>);
+        <span class="text-orange-400">break</span>;
+
+    <span class="text-orange-400">case</span> <span class="text-emerald-400">'POST'</span>:
+        <span class="text-blue-300">$data</span> = <span class="text-orange-400">json_decode</span>(<span class="text-orange-400">file_get_contents</span>(<span class="text-emerald-400">"php://input"</span>));
+        <span class="text-orange-400">if</span> (!<span class="text-orange-400">empty</span>(<span class="text-blue-300">$data</span>->nombre) && !<span class="text-orange-400">empty</span>(<span class="text-blue-300">$data</span>->precio) && <span class="text-orange-400">isset</span>(<span class="text-blue-300">$data</span>->stock)) {
+            <span class="text-blue-300">$producto</span>->nombre = <span class="text-blue-300">$data</span>->nombre;
+            <span class="text-blue-300">$producto</span>->precio = <span class="text-blue-300">$data</span>->precio;
+            <span class="text-blue-300">$producto</span>->stock = <span class="text-blue-300">$data</span>->stock;
+            
+            <span class="text-orange-400">if</span> (<span class="text-blue-300">$producto</span>-><span class="text-yellow-300">crear</span>()) {
+                <span class="text-orange-400">http_response_code</span>(<span class="text-cyan-300">201</span>);
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"Producto creado con éxito."</span>]);
+            } <span class="text-orange-400">else</span> {
+                <span class="text-orange-400">http_response_code</span>(<span class="text-cyan-300">503</span>);
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"No se pudo crear el producto."</span>]);
+            }
+        } <span class="text-orange-400">else</span> {
+            <span class="text-orange-400">http_response_code</span>(<span class="text-cyan-300">400</span>);
+            <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"Datos incompletos."</span>]);
+        }
+        <span class="text-orange-400">break</span>;
+
+    <span class="text-orange-400">case</span> <span class="text-emerald-400">'PUT'</span>:
+        <span class="text-blue-300">$data</span> = <span class="text-orange-400">json_decode</span>(<span class="text-orange-400">file_get_contents</span>(<span class="text-emerald-400">"php://input"</span>));
+        <span class="text-orange-400">if</span> (!<span class="text-orange-400">empty</span>(<span class="text-blue-300">$data</span>->id) && !<span class="text-orange-400">empty</span>(<span class="text-blue-300">$data</span>->nombre)) {
+            <span class="text-blue-300">$producto</span>->id = <span class="text-blue-300">$data</span>->id;
+            <span class="text-blue-300">$producto</span>->nombre = <span class="text-blue-300">$data</span>->nombre;
+            <span class="text-blue-300">$producto</span>->precio = <span class="text-blue-300">$data</span>->precio;
+            <span class="text-blue-300">$producto</span>->stock = <span class="text-blue-300">$data</span>->stock;
+
+            <span class="text-orange-400">if</span> (<span class="text-blue-300">$producto</span>-><span class="text-yellow-300">actualizar</span>()) {
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"Producto actualizado con éxito."</span>]);
+            } <span class="text-orange-400">else</span> {
+                <span class="text-orange-400">http_response_code</span>(<span class="text-cyan-300">503</span>);
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"No se pudo actualizar."</span>]);
+            }
+        }
+        <span class="text-orange-400">break</span>;
+
+    <span class="text-orange-400">case</span> <span class="text-emerald-400">'DELETE'</span>:
+        <span class="text-blue-300">$data</span> = <span class="text-orange-400">json_decode</span>(<span class="text-orange-400">file_get_contents</span>(<span class="text-emerald-400">"php://input"</span>));
+        <span class="text-orange-400">if</span> (!<span class="text-orange-400">empty</span>(<span class="text-blue-300">$data</span>->id)) {
+            <span class="text-blue-300">$producto</span>->id = <span class="text-blue-300">$data</span>->id;
+            <span class="text-orange-400">if</span> (<span class="text-blue-300">$producto</span>-><span class="text-yellow-300">eliminar</span>()) {
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"Producto eliminado con éxito."</span>]);
+            } <span class="text-orange-400">else</span> {
+                <span class="text-orange-400">http_response_code</span>(<span class="text-cyan-300">503</span>);
+                <span class="text-orange-400">echo</span> <span class="text-orange-400">json_encode</span>([<span class="text-emerald-400">"mensaje"</span> => <span class="text-emerald-400">"No se pudo eliminar el producto."</span>]);
+            }
+        }
+        <span class="text-orange-400">break;</span>
+}</pre>
+
+                    <!-- Código de Producto.php (Clase POO) -->
+                    <pre id="php-code-model" class="hidden whitespace-pre-wrap text-[11px] leading-relaxed"><code class="text-amber-200">&lt;?php</code>
+<span class="text-slate-500">// Modelo de Objeto Producto (Producto.php)</span>
+<span class="text-orange-400">class</span> <span class="text-yellow-200">Producto</span> {
+    <span class="text-orange-400">private</span> <span class="text-blue-300">$conn</span>;
+    <span class="text-orange-400">private</span> <span class="text-blue-300">$table_name</span> = <span class="text-emerald-400">"productos"</span>;
+
+    <span class="text-slate-500">// Propiedades del objeto</span>
+    <span class="text-orange-400">public</span> <span class="text-blue-300">$id</span>;
+    <span class="text-orange-400">public</span> <span class="text-blue-300">$nombre</span>;
+    <span class="text-orange-400">public</span> <span class="text-blue-300">$precio</span>;
+    <span class="text-orange-400">public</span> <span class="text-blue-300">$stock</span>;
+
+    <span class="text-orange-400">public</span> <span class="text-orange-400">function</span> <span class="text-yellow-300">__construct</span>(<span class="text-blue-300">$db</span>) {
+        <span class="text-blue-300">$this</span>->conn = <span class="text-blue-300">$db</span>;
+    }
+
+    <span class="text-slate-500">// --- MÉTODO LEER ---</span>
+    <span class="text-orange-400">public</span> <span class="text-orange-400">function</span> <span class="text-yellow-300">leer</span>() {
+        <span class="text-blue-300">$query</span> = <span class="text-emerald-400">"SELECT id, nombre, precio, stock FROM "</span> . <span class="text-blue-300">$this</span>->table_name . <span class="text-emerald-400">" ORDER BY id DESC"</span>;
+        <span class="text-blue-300">$stmt</span> = <span class="text-blue-300">$this</span>->conn-><span class="text-yellow-300">prepare</span>(<span class="text-blue-300">$query</span>);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">execute</span>();
+        <span class="text-orange-400">return</span> <span class="text-blue-300">$stmt</span>;
+    }
+
+    <span class="text-slate-500">// --- MÉTODO CREAR (POST) ---</span>
+    <span class="text-orange-400">public</span> <span class="text-orange-400">function</span> <span class="text-yellow-300">crear</span>() {
+        <span class="text-blue-300">$query</span> = <span class="text-emerald-400">"INSERT INTO "</span> . <span class="text-blue-300">$this</span>->table_name . <span class="text-emerald-400">" SET nombre=:nombre, precio=:precio, stock=:stock"</span>;
+        <span class="text-blue-300">$stmt</span> = <span class="text-blue-300">$this</span>->conn-><span class="text-yellow-300">prepare</span>(<span class="text-blue-300">$query</span>);
+
+        <span class="text-slate-500">// Limpieza de datos (Seguridad)</span>
+        <span class="text-blue-300">$this</span>->nombre = <span class="text-orange-400">htmlspecialchars</span>(<span class="text-orange-400">strip_tags</span>(<span class="text-blue-300">$this</span>->nombre));
+        <span class="text-blue-300">$this</span>->precio = <span class="text-orange-400">htmlspecialchars</span>(<span class="text-orange-400">strip_tags</span>(<span class="text-blue-300">$this</span>->precio));
+        <span class="text-blue-300">$this</span>->stock = <span class="text-orange-400">htmlspecialchars</span>(<span class="text-orange-400">strip_tags</span>(<span class="text-blue-300">$this</span>->stock));
+
+        <span class="text-slate-500">// Vinculación de parámetros PDO (Previene SQL Injection)</span>
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":nombre"</span>, <span class="text-blue-300">$this</span>->nombre);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":precio"</span>, <span class="text-blue-300">$this</span>->precio);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":stock"</span>, <span class="text-blue-300">$this</span>->stock);
+
+        <span class="text-orange-400">if</span> (<span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">execute</span>()) {
+            <span class="text-orange-400">return</span> <span class="text-cyan-300">true</span>;
+        }
+        <span class="text-orange-400">return</span> <span class="text-cyan-300">false</span>;
+    }
+
+    <span class="text-slate-500">// --- MÉTODO ACTUALIZAR (PUT) ---</span>
+    <span class="text-orange-400">public</span> <span class="text-orange-400">function</span> <span class="text-yellow-300">actualizar</span>() {
+        <span class="text-blue-300">$query</span> = <span class="text-emerald-400">"UPDATE "</span> . <span class="text-blue-300">$this</span>->table_name . <span class="text-emerald-400">" SET nombre = :nombre, precio = :precio, stock = :stock WHERE id = :id"</span>;
+        <span class="text-blue-300">$stmt</span> = <span class="text-blue-300">$this</span>->conn-><span class="text-yellow-300">prepare</span>(<span class="text-blue-300">$query</span>);
+
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":id"</span>, <span class="text-blue-300">$this</span>->id);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":nombre"</span>, <span class="text-blue-300">$this</span>->nombre);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":precio"</span>, <span class="text-blue-300">$this</span>->precio);
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":stock"</span>, <span class="text-blue-300">$this</span>->stock);
+
+        <span class="text-orange-400">if</span> (<span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">execute</span>()) {
+            <span class="text-orange-400">return</span> <span class="text-cyan-300">true</span>;
+        }
+        <span class="text-orange-400">return</span> <span class="text-cyan-300">false</span>;
+    }
+
+    <span class="text-slate-500">// --- MÉTODO ELIMINAR (DELETE) ---</span>
+    <span class="text-orange-400">public</span> <span class="text-orange-400">function</span> <span class="text-yellow-300">eliminar</span>() {
+        <span class="text-blue-300">$query</span> = <span class="text-emerald-400">"DELETE FROM "</span> . <span class="text-blue-300">$this</span>->table_name . <span class="text-emerald-400">" WHERE id = :id"</span>;
+        <span class="text-blue-300">$stmt</span> = <span class="text-blue-300">$this</span>->conn-><span class="text-yellow-300">prepare</span>(<span class="text-blue-300">$query</span>);
+
+        <span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">bindParam</span>(<span class="text-emerald-400">":id"</span>, <span class="text-blue-300">$this</span>->id);
+
+        <span class="text-orange-400">if</span> (<span class="text-blue-300">$stmt</span>-><span class="text-yellow-300">execute</span>()) {
+            <span class="text-orange-400">return</span> <span class="text-cyan-300">true</span>;
+        }
+        <span class="text-orange-400">return</span> <span class="text-cyan-300">false</span>;
+    }
+}</pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Panel de Explicación del Funcionamiento -->
+    <section class="max-w-7xl w-full mx-auto p-4 md:p-6 mt-2">
+        <div class="bg-slate-800 rounded-xl border border-slate-700 p-6 shadow-xl">
+            <h2 class="text-lg font-bold text-orange-400 mb-4 flex items-center gap-2">
+                <i data-lucide="help-circle" class="w-5 h-5"></i> Explicación del Flujo de Pruebas
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-300">
+                <!-- Tarjeta POST -->
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700/60">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-bold px-2 py-0.5 bg-orange-500/20 text-orange-400 rounded">POST</span>
+                        <h3 class="font-semibold text-slate-100">Crear (Insert)</h3>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                        Envia datos del nuevo producto dentro del cuerpo JSON sin incluir la propiedad <code>id</code>. El backend PHP lee este JSON, lo mapea al Objeto <code>Producto</code> y mediante <code>PDO::prepare()</code> ejecuta un <code>INSERT</code> de manera segura.
+                    </p>
+                    <div class="bg-slate-950 p-2 rounded text-[11px] font-mono text-emerald-400">
+                        { "nombre": "...", "precio": 0.0, "stock": 0 }
+                    </div>
+                </div>
+
+                <!-- Tarjeta PUT -->
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700/60">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-bold px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded">PUT</span>
+                        <h3 class="font-semibold text-slate-100">Actualizar (Update)</h3>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                        Requiere que envíes el <code>id</code> del producto que deseas modificar junto a sus nuevos valores en el cuerpo JSON. El backend ejecuta la sentencia <code>UPDATE ... WHERE id = :id</code>.
+                    </p>
+                    <div class="bg-slate-950 p-2 rounded text-[11px] font-mono text-blue-400">
+                        { "id": 1, "nombre": "...", "precio": ..., "stock": ... }
+                    </div>
+                </div>
+
+                <!-- Tarjeta DELETE -->
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700/60">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-bold px-2 py-0.5 bg-red-500/20 text-red-400 rounded">DELETE</span>
+                        <h3 class="font-semibold text-slate-100">Eliminar (Delete)</h3>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                        Solo requiere que especifiques el <code>id</code> del registro que vas a eliminar, ya sea en el cuerpo JSON o simulado en la ruta. PHP ejecuta la sentencia parametrizada <code>DELETE FROM productos WHERE id = :id</code>.
+                    </p>
+                    <div class="bg-slate-950 p-2 rounded text-[11px] font-mono text-red-400">
+                        { "id": 1 }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-500 text-xs text-center py-4 border-t border-slate-800 mt-auto">
+        Desarrollado para visualización académica y profesional de APIs REST con PHP & Postman.
+    </footer>
+
+    <!-- LOGICA DEL SIMULADOR EN JAVASCRIPT -->
+    <script>
+        // Datos iniciales de la tabla MySQL simulada
+        const productosIniciales = [
+            { id: 1, nombre: "Laptop HP ProBook", precio: 850.00, stock: 15 },
+            { id: 2, nombre: "Mouse Inalámbrico Logitech", precio: 25.50, stock: 50 },
+            { id: 3, nombre: "Monitor 24' Dell IPS", precio: 180.00, stock: 8 },
+            { id: 4, nombre: "Teclado Mecánico Keychron", precio: 110.00, stock: 22 }
+        ];
+
+        let baseDeDatos = [...productosIniciales];
+        let contadorId = 5; // Siguiente ID incremental
+
+        // Inicializar al cargar
+        window.onload = function() {
+            lucide.createIcons();
+            cargarTablaBD();
+            actualizarInterfazMetodo();
+        };
+
+        // Renderizar la tabla de base de datos MySQL en la UI
+        function cargarTablaBD() {
+            const tbody = document.getElementById("db-rows");
+            tbody.innerHTML = "";
+
+            if (baseDeDatos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="p-4 text-center text-slate-500 italic">La tabla está vacía</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            baseDeDatos.forEach(prod => {
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-750/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-2 font-mono text-orange-400">${prod.id}</td>
+                    <td class="p-2 font-semibold text-slate-300">${prod.nombre}</td>
+                    <td class="p-2 text-right text-emerald-400 font-mono">$${parseFloat(prod.precio).toFixed(2)}</td>
+                    <td class="p-2 text-right text-sky-400 font-mono">${prod.stock}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Acciones al cambiar el selector de método HTTP
+        function actualizarInterfazMetodo() {
+            const metodo = document.getElementById("httpMethod").value;
+            const inputUrl = document.getElementById("urlQuery");
+            const btnRestablecer = document.querySelector("#postman-body button");
+
+            // Cambiar URL de forma dinámica
+            if (metodo === "GET") {
+                inputUrl.value = "";
+            } else if (metodo === "POST") {
+                inputUrl.value = "";
+            } else if (metodo === "PUT") {
+                inputUrl.value = "";
+            } else if (metodo === "DELETE") {
+                inputUrl.value = "";
+            }
+
+            restablecerPayloadEjemplo();
+        }
+
+        // Cargar ejemplos por defecto según el método seleccionado
+        function restablecerPayloadEjemplo() {
+            const metodo = document.getElementById("httpMethod").value;
+            const jsonBody = document.getElementById("jsonBody");
+            const infoTxt = document.getElementById("body-status-info");
+
+            if (metodo === "GET") {
+                jsonBody.value = `// Las peticiones GET no suelen requerir un JSON Body en esta API\n// Haz clic en SEND para obtener la lista de productos.`;
+                jsonBody.disabled = true;
+                infoTxt.innerText = "No se requiere JSON para listar (GET):";
+            } else if (metodo === "POST") {
+                jsonBody.value = JSON.stringify({
+                    nombre: "Silla Ergonómica Pro",
+                    precio: 145.99,
+                    stock: 30
+                }, null, 4);
+                jsonBody.disabled = false;
+                infoTxt.innerText = "Formato JSON (raw) para Crear Producto:";
+            } else if (metodo === "PUT") {
+                // Selecciona el id del primer producto disponible si hay alguno
+                const defaultId = baseDeDatos.length > 0 ? baseDeDatos[0].id : 1;
+                jsonBody.value = JSON.stringify({
+                    id: defaultId,
+                    nombre: "Silla Ergonómica Actualizada",
+                    precio: 160.00,
+                    stock: 12
+                }, null, 4);
+                jsonBody.disabled = false;
+                infoTxt.innerText = "Formato JSON (raw) para Actualizar (id requerido):";
+            } else if (metodo === "DELETE") {
+                const defaultId = baseDeDatos.length > 0 ? baseDeDatos[baseDeDatos.length - 1].id : 1;
+                jsonBody.value = JSON.stringify({
+                    id: defaultId
+                }, null, 4);
+                jsonBody.disabled = false;
+                infoTxt.innerText = "Formato JSON (raw) para Eliminar (id requerido):";
+            }
+            document.getElementById("jsonError").classList.add("hidden");
+        }
+
+        // Pestañas de Postman (Headers / Params / Body)
+        function cambiarPestañaPostman(pestana) {
+            document.getElementById("tab-body").className = "pb-2 border-b-2 border-transparent hover:text-slate-300";
+            document.getElementById("tab-headers").className = "pb-2 border-b-2 border-transparent hover:text-slate-300";
+            document.getElementById("tab-params").className = "pb-2 border-b-2 border-transparent hover:text-slate-300";
+
+            document.getElementById("postman-body").classList.add("hidden");
+            document.getElementById("postman-headers").classList.add("hidden");
+            document.getElementById("postman-params").classList.add("hidden");
+
+            document.getElementById(`tab-${pestana}`).className = "pb-2 border-b-2 border-orange-500 text-slate-200 font-medium";
+            document.getElementById(`postman-${pestana}`).classList.remove("hidden");
+        }
+
+        // Pestañas de Código PHP
+        function cambiarCodigoPHP(seccion) {
+            document.getElementById("php-tab-controller").className = "pb-1 border-b-2 border-transparent text-slate-400 hover:text-slate-300";
+            document.getElementById("php-tab-model").className = "pb-1 border-b-2 border-transparent text-slate-400 hover:text-slate-300";
+
+            document.getElementById("php-code-controller").classList.add("hidden");
+            document.getElementById("php-code-model").classList.add("hidden");
+
+            if (seccion === "controller") {
+                document.getElementById("php-tab-controller").className = "pb-1 border-b-2 border-orange-500 text-slate-200 font-semibold";
+                document.getElementById("php-code-controller").classList.remove("hidden");
+            } else {
+                document.getElementById("php-tab-model").className = "pb-1 border-b-2 border-orange-500 text-slate-200 font-semibold";
+                document.getElementById("php-code-model").classList.remove("hidden");
+            }
+        }
+
+        // Acción Principal: Botón SEND de Postman
+        function enviarSolicitudPostman() {
+            const metodo = document.getElementById("httpMethod").value;
+            const rawBody = document.getElementById("jsonBody").value;
+            const resStatus = document.getElementById("responseStatus");
+            const resTime = document.getElementById("responseTime");
+            const resBody = document.getElementById("responseBody");
+            const jsonError = document.getElementById("jsonError");
+
+            // Indicador de tiempo de respuesta realista
+            const tiempoSimulado = Math.floor(Math.random() * 80) + 20; // 20ms - 100ms
+            resTime.innerHTML = `Time: <span class="bg-slate-800 px-2 py-0.5 rounded text-yellow-400">${tiempoSimulado} ms</span>`;
+
+            jsonError.classList.add("hidden");
+            let data = {};
+
+            // Validar JSON en caso de que requiera body (POST, PUT, DELETE)
+            if (metodo !== "GET") {
+                try {
+                    data = JSON.parse(rawBody);
+                } catch (e) {
+                    jsonError.innerText = "Error: El cuerpo de la solicitud no es un JSON válido.";
+                    jsonError.classList.remove("hidden");
+                    setPostmanResponse(400, "Bad Request", {
+                        error: "Bad Request",
+                        mensaje: "JSON mal estructurado enviado al servidor."
+                    });
+                    return;
+                }
+            }
+
+            // SIMULACION DE BACKEND PHP (Simulación POO y PDO en memoria JS)
+            switch (metodo) {
+                case "GET":
+                    // Simulando $producto->leer()
+                    setPostmanResponse(200, "OK", baseDeDatos);
+                    break;
+
+                case "POST":
+                    // Simulando validación en PHP: if(!empty($data->nombre) && !empty($data->precio) && isset($data->stock))
+                    if (!data.nombre || data.precio === undefined || data.stock === undefined) {
+                        setPostmanResponse(400, "Bad Request", {
+                            mensaje: "Datos incompletos. No se pudo crear el producto."
+                        });
+                    } else if (isNaN(Number(data.precio)) || isNaN(Number(data.stock))) {
+                        setPostmanResponse(400, "Bad Request", {
+                            mensaje: "Datos erróneos. El precio y stock deben ser numéricos."
+                        });
+                    } else {
+                        // Creando un registro con PDO e insertándolo en baseDeDatos
+                        const nuevoProducto = {
+                            id: contadorId++,
+                            nombre: String(data.nombre),
+                            precio: parseFloat(data.precio),
+                            stock: parseInt(data.stock)
+                        };
+                        baseDeDatos.unshift(nuevoProducto); // Insertar al inicio de la tabla simulada
+                        cargarTablaBD();
+                        setPostmanResponse(201, "Created", {
+                            mensaje: "Producto creado con éxito.",
+                            datos_insertados: nuevoProducto
+                        });
+                    }
+                    break;
+
+                case "PUT":
+                    // Simulando validación en PHP: if(!empty($data->id) && !empty($data->nombre))
+                    if (!data.id) {
+                        setPostmanResponse(400, "Bad Request", {
+                            mensaje: "Error: Se requiere el 'id' del producto en el JSON para actualizar."
+                        });
+                        return;
+                    }
+                    
+                    const indicePut = baseDeDatos.findIndex(prod => prod.id == data.id);
+                    if (indicePut !== -1) {
+                        // Actualizamos las propiedades
+                        if (data.nombre) baseDeDatos[indicePut].nombre = String(data.nombre);
+                        if (data.precio !== undefined) baseDeDatos[indicePut].precio = parseFloat(data.precio);
+                        if (data.stock !== undefined) baseDeDatos[indicePut].stock = parseInt(data.stock);
+
+                        cargarTablaBD();
+                        setPostmanResponse(200, "OK", {
+                            mensaje: "Producto actualizado con éxito.",
+                            producto_actualizado: baseDeDatos[indicePut]
+                        });
+                    } else {
+                        setPostmanResponse(404, "Not Found", {
+                            mensaje: `No se pudo actualizar. El producto con ID ${data.id} no existe.`
+                        });
+                    }
+                    break;
+
+                case "DELETE":
+                    if (!data.id) {
+                        setPostmanResponse(400, "Bad Request", {
+                            mensaje: "Error: Se requiere el 'id' del producto en el JSON para eliminar."
+                        });
+                        return;
+                    }
+
+                    const indiceDelete = baseDeDatos.findIndex(prod => prod.id == data.id);
+                    if (indiceDelete !== -1) {
+                        const eliminado = baseDeDatos.splice(indiceDelete, 1)[0];
+                        cargarTablaBD();
+                        setPostmanResponse(200, "OK", {
+                            mensaje: "Producto eliminado con éxito.",
+                            producto_eliminado: eliminado
+                        });
+                    } else {
+                        setPostmanResponse(404, "Not Found", {
+                            mensaje: `No se pudo eliminar el producto. ID ${data.id} no encontrado.`
+                        });
+                    }
+                    break;
+            }
+        }
+
+        // Helper para renderizar los Códigos de Estado HTTP y respuestas en la UI de Postman
+        function setPostmanResponse(code, text, jsonPayload) {
+            const resStatus = document.getElementById("responseStatus");
+            const resBody = document.getElementById("responseBody");
+
+            let colorCls = "text-slate-400";
+            if (code >= 200 && code < 300) colorCls = "text-emerald-400";
+            if (code >= 400 && code < 500) colorCls = "text-amber-400";
+            if (code >= 500) colorCls = "text-red-400";
+
+            resStatus.innerHTML = `Status: <span class="bg-slate-800 px-2 py-0.5 rounded ${colorCls}">${code} ${text}</span>`;
+            resBody.innerText = JSON.stringify(jsonPayload, null, 4);
+        }
+
+        // Restablecer tabla
+        function reiniciarBaseDatos() {
+            baseDeDatos = [...productosIniciales];
+            contadorId = 5;
+            cargarTablaBD();
+            actualizarInterfazMetodo();
+            
+            const resStatus = document.getElementById("responseStatus");
+            const resBody = document.getElementById("responseBody");
+            resStatus.innerHTML = `Status: <span class="bg-slate-800 px-2 py-0.5 rounded text-sky-400">RESET</span>`;
+            resBody.innerText = "La tabla original ha sido restablecida en la base de datos.";
+        }
+    </script>
+</body>
+</html>
